@@ -393,13 +393,20 @@ button {
     box-shadow: 0 12px 36px rgba(255, 47, 154, 0.16);
   }
 
-  .ticket:hover .pieza-foto img {
-    transform: scale(1.045);
+  .ticket:hover .pieza-foto {
+    border-color: rgba(255, 47, 154, 0.7);
+    box-shadow:
+      0 0 0 1px rgba(255, 47, 154, 0.35),
+      0 0 28px rgba(255, 47, 154, 0.32);
   }
 
-  .ticket:hover .pieza-foto {
-    border-color: rgba(255, 47, 154, 0.55);
-    box-shadow: 0 0 24px rgba(255, 47, 154, 0.22);
+  .ticket:hover .pieza-foto::after {
+    opacity: 1;
+  }
+
+  .ticket:hover .pieza-foto img {
+    animation-play-state: paused;
+    transform: scale(1.08) translate3d(0, -1.5%, 0);
   }
 }
 
@@ -455,9 +462,25 @@ button {
   border: 1px solid rgba(255, 47, 154, 0.22);
   background: #0a0709;
   aspect-ratio: 4 / 5;
+  isolation: isolate;
   transition:
     border-color 220ms ease,
-    box-shadow 220ms ease;
+    box-shadow 220ms ease,
+    transform 180ms ease;
+}
+
+.pieza-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 20%, rgba(255, 47, 154, 0.18), transparent 55%);
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.ticket .pieza-foto {
+  position: relative;
 }
 
 .pieza-foto img {
@@ -466,7 +489,27 @@ button {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.02);
+  transform-origin: center;
+  will-change: transform;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: ken-burns 14s ease-in-out infinite alternate;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.ticket.reveal .pieza-foto {
+  animation: foto-pop 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.pieza-foto.tap {
+  transform: scale(0.985);
+  border-color: rgba(255, 47, 154, 0.7);
+  box-shadow: 0 0 22px rgba(255, 47, 154, 0.28);
+}
+
+.pieza-foto.tap::after {
+  opacity: 1;
 }
 
 .bgm-toggle {
@@ -1051,6 +1094,26 @@ button {
   }
 }
 
+@keyframes ken-burns {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.08) translate3d(1.2%, -1.4%, 0);
+  }
+}
+
+@keyframes foto-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (max-width: 700px) {
   .barra {
     flex-direction: column;
@@ -1121,6 +1184,10 @@ button {
     animation-duration: 4.5s;
   }
 
+  .pieza-foto img {
+    animation-duration: 18s;
+  }
+
   .ticket:hover,
   .ticket:hover .pieza-foto img {
     transform: none;
@@ -1136,7 +1203,9 @@ button {
   .punto,
   .ticket.entra,
   .ticket.reveal,
+  .ticket.reveal .pieza-foto,
   .bloque.reveal,
+  .pieza-foto img,
   .linea-pedido.entra,
   .cuenta-n.late,
   .hero-marca,
@@ -1146,6 +1215,7 @@ button {
   .hero::before,
   .marca img,
   .bgm-toggle,
+  .bgm-fab,
   .talles button,
   .accion,
   .ticket {

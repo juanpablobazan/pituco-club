@@ -139,6 +139,7 @@ function render() {
   state.pulsoId = "";
   enganchar();
   observarReveals();
+  engancharFotosVivas();
 }
 
 function navBotones(pulso) {
@@ -526,8 +527,29 @@ function observarReveals() {
   }
   nodos.forEach((nodo, i) => {
     if (nodo.classList.contains("reveal")) return;
-    nodo.style.setProperty("--reveal-delay", `${Math.min(i * 40, 240)}ms`);
+    const delay = nodo.classList.contains("ticket")
+      ? Math.min(i * 70, 420)
+      : Math.min(i * 40, 240);
+    nodo.style.setProperty("--reveal-delay", `${delay}ms`);
     state.revealObs.observe(nodo);
+  });
+}
+
+function engancharFotosVivas() {
+  app.querySelectorAll(".pieza-foto").forEach((foto) => {
+    if (foto.dataset.viva === "1") return;
+    foto.dataset.viva = "1";
+    const clear = () => foto.classList.remove("tap");
+    foto.addEventListener(
+      "pointerdown",
+      () => {
+        foto.classList.add("tap");
+      },
+      { passive: true },
+    );
+    foto.addEventListener("pointerup", clear, { passive: true });
+    foto.addEventListener("pointercancel", clear, { passive: true });
+    foto.addEventListener("pointerleave", clear, { passive: true });
   });
 }
 
