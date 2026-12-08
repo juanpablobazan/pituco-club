@@ -866,33 +866,61 @@ button {
   .barra {
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
+    gap: 2px;
+    padding-top: 6px;
   }
 
   .lado {
     justify-content: center;
   }
 
+  .lado .nav-escritorio {
+    display: none;
+  }
+
   .marca img {
-    height: 88px;
+    height: 64px;
+  }
+
+  .marca.pituca img {
+    height: 72px;
   }
 
   .hero {
-    min-height: 88vh;
-    align-items: center;
+    min-height: calc(100svh - 168px);
+    align-items: start;
+    padding: 8px 0 20px;
   }
 
   .hero-plano {
     justify-items: center;
     text-align: center;
-    padding-top: 4vh;
+    gap: 12px;
+  }
+
+  .hero-marca {
+    font-size: clamp(2.4rem, 11vw, 3.4rem);
+  }
+
+  .hero-bajada {
+    font-size: 0.98rem;
   }
 
   .hero-cta {
     justify-content: center;
+    width: 100%;
+  }
+
+  .hero-cta .primario,
+  .hero-cta .secundario {
+    width: 100%;
   }
 
   .puerta {
+    justify-content: center;
+  }
+
+  .lineas {
     justify-content: center;
   }
 }
