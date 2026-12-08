@@ -89,15 +89,20 @@ function render() {
           </button>
           <div class="lado">
             <a class="ig" href="${IG}" target="_blank" rel="noopener noreferrer">@pitucoclub</a>
+            <button class="bgm-toggle" type="button" data-bgm aria-pressed="false" aria-label="Activar música de fondo">
+              ♪ Música
+            </button>
             <nav class="nav-escritorio" aria-label="Secciones"></nav>
           </div>
         </header>
         <main class="contenido"></main>
         <nav class="nav-movil" aria-label="Secciones"></nav>
-        <button class="bgm-toggle" type="button" data-bgm aria-pressed="false" aria-label="Activar música">
-          Música
+        <button class="bgm-fab" type="button" data-bgm-fab aria-pressed="false" aria-label="Activar música de fondo">
+          ♪
         </button>
-        <audio class="bgm-audio" src="/audio/deep-house-loop.mp3" loop preload="metadata" playsinline></audio>
+        <audio class="bgm-audio" loop preload="auto" playsinline muted>
+          <source src="/audio/deep-house-loop.mp3" type="audio/mpeg" />
+        </audio>
       </div>
     `;
     app.querySelector(".marca").addEventListener("click", () => {
@@ -200,17 +205,17 @@ function vistaNoche() {
 
     <section class="bloque reel" aria-label="Reel">
       <h2 class="bloque-titulo">La noche en movimiento</h2>
-      <p class="bloque-texto">Un gusto de lo que se vive con el guardarropa abierto.</p>
+      <p class="bloque-texto">${esPituca ? "Pituca en movimiento — el guardarropa de ella." : "Un gusto de lo que se vive con el guardarropa abierto."}</p>
       <div class="reel-marco">
         <video
           class="reel-video"
-          src="/pituco-reel.mp4"
+          src="${esPituca ? "/pituca-reel.mp4" : "/pituco-reel.mp4"}"
           playsinline
           muted
           loop
           autoplay
           controls
-          poster="/logo.jpg"
+          poster="${esPituca ? "/logo-pituca.jpg" : "/logo.jpg"}"
         ></video>
       </div>
     </section>
@@ -474,12 +479,20 @@ function abrirWhatsapp() {
   render();
 }
 
-function pintarBgm(boton, audio, sonando) {
-  boton.setAttribute("aria-pressed", sonando ? "true" : "false");
-  boton.setAttribute("aria-label", sonando ? "Silenciar música" : "Activar música");
-  boton.textContent = sonando ? "Silencio" : "Música";
-  boton.classList.toggle("on", sonando);
-  audio.muted = !sonando;
+function pintarBgm(sonando) {
+  const audio = app.querySelector(".bgm-audio");
+  const botones = app.querySelectorAll("[data-bgm], [data-bgm-fab]");
+  botones.forEach((boton) => {
+    boton.setAttribute("aria-pressed", sonando ? "true" : "false");
+    boton.setAttribute("aria-label", sonando ? "Silenciar música" : "Activar música de fondo");
+    boton.classList.toggle("on", sonando);
+    if (boton.hasAttribute("data-bgm")) {
+      boton.textContent = sonando ? "♪ Sonando" : "♪ Música";
+    } else {
+      boton.textContent = sonando ? "❚❚" : "♪";
+    }
+  });
+  if (audio) audio.muted = !sonando;
 }
 
 function observarReveals() {
@@ -509,45 +522,58 @@ function observarReveals() {
 }
 
 function initBgm() {
-  const boton = app.querySelector("[data-bgm]");
   const audio = app.querySelector(".bgm-audio");
-  if (!boton || !audio || boton.dataset.ready === "1") return;
-  boton.dataset.ready = "1";
-  audio.volume = 0.38;
+  const botones = [...app.querySelectorAll("[data-bgm], [data-bgm-fab]")];
+  if (!audio || !botones.length || audio.dataset.ready === "1") return;
+  audio.dataset.ready = "1";
+  audio.volume = 0.72;
   audio.muted = true;
-  pintarBgm(boton, audio, false);
+  pintarBgm(false);
 
-  const intentarMuted = () => {
+  const playMuted = () => {
     audio.muted = true;
     const play = audio.play();
-    if (play && typeof play.catch === "function") play.catch(() => {});
+    if (play && typeof play.catch === "function") {
+      play.catch(() => {
+        // browsers may block even muted until a gesture; button still works
+      });
+    }
   };
-  intentarMuted();
+  playMuted();
+  document.addEventListener("pointerdown", playMuted, { once: true, passive: true });
 
-  boton.addEventListener("click", async () => {
-    const activar = boton.getAttribute("aria-pressed") !== "true";
+  const toggle = async () => {
+    const activar = botones[0].getAttribute("aria-pressed") !== "true";
     try {
       if (activar) {
         audio.muted = false;
+        audio.volume = 0.72;
         await audio.play();
-        pintarBgm(boton, audio, true);
+        pintarBgm(true);
       } else {
         audio.muted = true;
-        audio.pause();
-        pintarBgm(boton, audio, false);
+        // keep looping silently so unmute is instant
+        if (audio.paused) await audio.play().catch(() => {});
+        pintarBgm(false);
       }
     } catch {
-      pintarBgm(boton, audio, false);
+      pintarBgm(false);
     }
-  });
+  };
+
+  botones.forEach((boton) => boton.addEventListener("click", toggle));
 
   document.addEventListener(
     "visibilitychange",
     () => {
-      if (document.hidden && boton.getAttribute("aria-pressed") === "true") {
+      const on = botones[0]?.getAttribute("aria-pressed") === "true";
+      if (document.hidden) {
         audio.pause();
-      } else if (!document.hidden && boton.getAttribute("aria-pressed") === "true") {
+      } else if (on) {
+        audio.muted = false;
         audio.play().catch(() => {});
+      } else {
+        playMuted();
       }
     },
     { passive: true },
