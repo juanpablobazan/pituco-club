@@ -95,11 +95,22 @@ button {
   height: 72px;
   width: auto;
   mix-blend-mode: screen;
+  animation: logo-glow 3.6s ease-in-out infinite;
+  transition: filter 220ms ease, transform 220ms ease;
+}
+
+.marca:hover img {
+  transform: scale(1.04);
+  filter: drop-shadow(0 0 18px rgba(255, 47, 154, 0.55));
 }
 
 .marca.pituca img {
   height: 84px;
   filter: contrast(1.55) brightness(1.08);
+}
+
+.marca.pituca:hover img {
+  filter: contrast(1.55) brightness(1.08) drop-shadow(0 0 18px rgba(255, 47, 154, 0.55));
 }
 
 .lado {
@@ -165,6 +176,16 @@ button {
     var(--noche);
 }
 
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -10% 10% auto;
+  height: 55%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 47, 154, 0.28), transparent 62%);
+  animation: cherry-breath 5.5s ease-in-out infinite alternate;
+}
+
 .hero-plano {
   width: min(var(--ancho), calc(100% - 28px));
   margin: 0 auto;
@@ -185,7 +206,9 @@ button {
   text-shadow:
     0 0 40px rgba(255, 47, 154, 0.35),
     0 0 80px rgba(228, 193, 106, 0.15);
-  animation: marca-entra 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation:
+    marca-entra 900ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cherry-glow 4.2s ease-in-out 900ms infinite alternate;
 }
 
 .hero-bajada {
@@ -215,6 +238,7 @@ button {
   margin: 0;
   color: var(--lino);
   font-size: 0.95rem;
+  text-shadow: 0 0 18px rgba(255, 47, 154, 0.25);
 }
 
 .punto {
@@ -267,6 +291,11 @@ button {
   padding: 48px 0 8px;
   display: grid;
   gap: 16px;
+}
+
+.bloque.reveal {
+  animation: ticket-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
 }
 
 .bloque-titulo {
@@ -346,12 +375,31 @@ button {
   border: 1px solid rgba(228, 193, 106, 0.45);
   padding: 22px 22px 18px 40px;
   margin: 0 0 16px;
-  transition: border-color 180ms ease;
+  transition:
+    border-color 200ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
 }
 
-@media (hover: hover) {
+.ticket.reveal {
+  animation: ticket-in 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@media (hover: hover) and (pointer: fine) {
   .ticket:hover {
-    border-color: rgba(255, 47, 154, 0.75);
+    border-color: rgba(255, 47, 154, 0.85);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 36px rgba(255, 47, 154, 0.16);
+  }
+
+  .ticket:hover .pieza-foto img {
+    transform: scale(1.045);
+  }
+
+  .ticket:hover .pieza-foto {
+    border-color: rgba(255, 47, 154, 0.55);
+    box-shadow: 0 0 24px rgba(255, 47, 154, 0.22);
   }
 }
 
@@ -407,6 +455,9 @@ button {
   border: 1px solid rgba(255, 47, 154, 0.22);
   background: #0a0709;
   aspect-ratio: 4 / 5;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .pieza-foto img {
@@ -415,6 +466,7 @@ button {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bgm-toggle {
@@ -422,22 +474,26 @@ button {
   right: 14px;
   bottom: calc(72px + env(safe-area-inset-bottom));
   z-index: 6;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  border: 1px solid rgba(228, 193, 106, 0.55);
-  background: rgba(5, 5, 5, 0.88);
+  min-height: 46px;
+  min-width: 46px;
+  padding: 0 16px;
+  border: 1px solid rgba(228, 193, 106, 0.65);
+  background: rgba(5, 5, 5, 0.9);
   color: var(--bronce);
   font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 0 rgba(255, 47, 154, 0.35);
+  animation: bgm-pulse 2.4s ease-in-out infinite;
 }
 
 .bgm-toggle.on {
   border-color: var(--cherry);
   color: var(--cherry);
+  animation: none;
+  box-shadow: 0 0 18px rgba(255, 47, 154, 0.35);
 }
 
 .bgm-audio {
@@ -909,6 +965,61 @@ button {
   }
 }
 
+@keyframes logo-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 47, 154, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(255, 47, 154, 0.45));
+  }
+}
+
+@keyframes cherry-glow {
+  from {
+    text-shadow:
+      0 0 28px rgba(255, 47, 154, 0.28),
+      0 0 60px rgba(228, 193, 106, 0.1);
+  }
+  to {
+    text-shadow:
+      0 0 48px rgba(255, 47, 154, 0.55),
+      0 0 90px rgba(228, 193, 106, 0.22);
+  }
+}
+
+@keyframes cherry-breath {
+  from {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bgm-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 47, 154, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 47, 154, 0);
+  }
+}
+
 @media (max-width: 700px) {
   .barra {
     flex-direction: column;
@@ -972,6 +1083,19 @@ button {
   }
 }
 
+@media (max-width: 700px) {
+  .marca img,
+  .hero::before,
+  .bgm-toggle {
+    animation-duration: 4.5s;
+  }
+
+  .ticket:hover,
+  .ticket:hover .pieza-foto img {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -980,16 +1104,21 @@ button {
   .ambiente,
   .punto,
   .ticket.entra,
+  .ticket.reveal,
+  .bloque.reveal,
   .linea-pedido.entra,
   .cuenta-n.late,
   .hero-marca,
   .hero-bajada,
   .hero-cta,
   .hero-estado,
+  .hero::before,
+  .marca img,
+  .bgm-toggle,
   .talles button,
   .accion,
   .ticket {
-    animation: none;
-    transition: none;
+    animation: none !important;
+    transition: none !important;
   }
 }

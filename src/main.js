@@ -127,6 +127,7 @@ function render() {
   `;
   state.pulsoId = "";
   enganchar();
+  observarReveals();
 }
 
 function navBotones(pulso) {
@@ -303,7 +304,7 @@ function ticket(pieza, nivel) {
     : "";
 
   return `
-    <article class="ticket${state.pulsoId === pieza.id ? " entra" : ""}">
+    <article class="ticket${state.pulsoId === pieza.id ? " entra" : ""}" data-reveal>
       <header>
         <div>
           <${nivel}>${pieza.nombre}</${nivel}>
@@ -479,6 +480,32 @@ function pintarBgm(boton, audio, sonando) {
   boton.textContent = sonando ? "Silencio" : "Música";
   boton.classList.toggle("on", sonando);
   audio.muted = !sonando;
+}
+
+function observarReveals() {
+  const nodos = app.querySelectorAll("[data-reveal], .bloque");
+  if (!nodos.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    nodos.forEach((nodo) => nodo.classList.add("reveal"));
+    return;
+  }
+  if (!state.revealObs) {
+    state.revealObs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("reveal");
+          state.revealObs.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+    );
+  }
+  nodos.forEach((nodo, i) => {
+    if (nodo.classList.contains("reveal")) return;
+    nodo.style.setProperty("--reveal-delay", `${Math.min(i * 40, 240)}ms`);
+    state.revealObs.observe(nodo);
+  });
 }
 
 function initBgm() {
