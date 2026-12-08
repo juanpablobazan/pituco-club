@@ -296,9 +296,11 @@ function ticket(pieza, nivel) {
     typeof pieza.stock === "number"
       ? `<p class="existencia">${pieza.color ? `${pieza.color} · ` : ""}${restantes === 1 ? "Queda 1" : `Quedan ${Math.max(restantes, 0)}`}</p>`
       : "";
-  const foto = pieza.foto
+  const visual = pieza.foto
     ? `<div class="pieza-foto"><img src="${pieza.foto}" alt="${escapeHtml(pieza.nombre)}" width="640" height="800" loading="lazy" decoding="async" /></div>`
-    : "";
+    : pieza.tela === "perfume"
+      ? `<div class="swatch perfume" aria-hidden="true"><div class="frasco"></div></div>`
+      : `<div class="swatch ${pieza.tela || ""}" aria-hidden="true"></div>`;
   const talles = pieza.talles.length
     ? `<ul class="talles">${pieza.talles
         .map((talle) => {
@@ -317,7 +319,7 @@ function ticket(pieza, nivel) {
         </div>
         <p class="precio">${moneda(pieza.precio)}</p>
       </header>
-      ${foto}
+      ${visual}
       ${existencia}
       ${talles}
       <button class="accion" type="button" data-sumar="${pieza.id}" ${faltaTalle || yaEsta ? "disabled" : ""}>
