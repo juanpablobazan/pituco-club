@@ -1,0 +1,469 @@
+import { gruposDe, moneda, piezas } from "./catalog.js";
+
+const CLAVE = "pituco-noche";
+const WHATSAPP_NEGOCIO = "5492617569510";
+const WHATSAPP_LABEL = "+54 9 261 756-9510";
+const IG = "https://www.instagram.com/pitucoclub/";
+
+const state = cargar();
+const app = document.querySelector("#app");
+
+function cargar() {
+  const base = {
+    vista: "noche",
+    linea: "pituco",
+    filtro: "todo",
+    elegido: {},
+    cuenta: [],
+    aviso: "",
+  };
+  try {
+    const guardado = JSON.parse(sessionStorage.getItem(CLAVE) || "null");
+    return guardado ? { ...base, ...guardado, aviso: "" } : base;
+  } catch {
+    return base;
+  }
+}
+
+function guardar() {
+  sessionStorage.setItem(
+    CLAVE,
+    JSON.stringify({
+      vista: state.vista,
+      linea: state.linea,
+      filtro: state.filtro,
+      elegido: state.elegido,
+      cuenta: state.cuenta,
+    }),
+  );
+}
+
+function piezaPorId(id) {
+  return piezas.find((pieza) => pieza.id === id);
+}
+
+function enCuenta(id, talle) {
+  return state.cuenta.some((item) => item.id === id && item.talle === talle);
+}
+
+function tomados(id) {
+  return state.cuenta.filter((item) => item.id === id).length;
+}
+
+function queda(pieza, talle = "") {
+  if (pieza.talles.length) return enCuenta(pieza.id, talle) ? 0 : 1;
+  return (pieza.stock ?? 1) - tomados(pieza.id);
+}
+
+function detalleCuenta(item) {
+  const partes = [];
+  if (item.color) partes.push(item.color);
+  if (item.talle) partes.push(`talle ${item.talle}`);
+  return partes.length ? `, ${partes.join(", ")}` : "";
+}
+
+function total() {
+  return state.cuenta.reduce((suma, item) => suma + item.precio, 0);
+}
+
+function textoPedido() {
+  const lineas = state.cuenta.map(
+    (item) => `- ${item.nombre}${detalleCuenta(item)} — ${moneda(item.precio)}`,
+  );
+  return [`Pedido de la noche — Pituco Club`, ...lineas, `Total: ${moneda(total())}`].join(
+    "\n",
+  );
+}
+
+function render() {
+  guardar();
+  const pulso = state.pulsoId;
+  const esPituca = state.linea === "pituca";
+
+  if (!app.querySelector(".shell")) {
+    app.innerHTML = `
+      <div class="shell">
+        <header class="barra">
+          <button class="marca" type="button" aria-label="Pituco Club — inicio">
+            <img src="/logo.jpg" alt="Pituco Club" width="320" height="320" />
+          </button>
+          <div class="lado">
+            <a class="ig" href="${IG}" target="_blank" rel="noopener noreferrer">@pitucoclub</a>
+            <nav class="nav-escritorio" aria-label="Secciones"></nav>
+          </div>
+        </header>
+        <main class="contenido"></main>
+        <nav class="nav-movil" aria-label="Secciones"></nav>
+      </div>
+    `;
+    app.querySelector(".marca").addEventListener("click", () => {
+      state.vista = "noche";
+      state.aviso = "";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  const logo = app.querySelector(".marca img");
+  const srcLogo = esPituca ? "/logo-pituca.jpg" : "/logo.jpg";
+  if (!logo.getAttribute("src")?.endsWith(srcLogo)) logo.src = srcLogo;
+  logo.alt = esPituca ? "Pituca Club" : "Pituco Club";
+  app.querySelector(".marca").classList.toggle("pituca", esPituca);
+
+  const navegacion = navBotones(pulso);
+  app.querySelector(".nav-escritorio").innerHTML = navegacion;
+  app.querySelector(".nav-movil").innerHTML = navegacion;
+
+  app.querySelector("main").innerHTML = `
+    ${selectorLinea()}
+    ${state.vista === "noche" ? vistaNoche() : ""}
+    ${state.vista === "guardarropa" ? vistaGuardarropa() : ""}
+    ${state.vista === "cuenta" ? vistaCuenta() : ""}
+  `;
+  state.pulsoId = "";
+  enganchar();
+}
+
+function navBotones(pulso) {
+  const items = [
+    ["noche", "La noche"],
+    ["guardarropa", "Guardarropa"],
+    ["cuenta", `Cuenta ${state.cuenta.length}`],
+  ];
+  return items
+    .map(
+      ([id, nombre]) => `
+        <button type="button" data-vista="${id}" ${state.vista === id ? 'aria-current="page"' : ""}>
+          ${id === "cuenta" ? `<span class="cuenta-n${pulso ? " late" : ""}">${nombre}</span>` : nombre}
+        </button>`,
+    )
+    .join("");
+}
+
+function selectorLinea() {
+  return `
+    <div class="lineas" role="group" aria-label="Línea">
+      <button type="button" data-linea="pituco" aria-pressed="${state.linea !== "pituca"}">Pituco</button>
+      <button type="button" data-linea="pituca" aria-pressed="${state.linea === "pituca"}">Pituca</button>
+    </div>
+  `;
+}
+
+function vistaNoche() {
+  const esPituca = state.linea === "pituca";
+  const marca = esPituca ? "PITUCA CLUB" : "PITUCO CLUB";
+  const bajada = esPituca
+    ? "Prendas para ella. Elegí color, armá la cuenta y mandá el pedido por WhatsApp."
+    : "Prendas para él. Elegí talle, armá la cuenta de la noche y pedí por WhatsApp.";
+
+  return `
+    <section class="hero" aria-label="Inicio">
+      <div class="hero-plano">
+        <p class="puerta hero-estado"><span class="punto"></span> El guardarropa está abierto</p>
+        <h1 class="hero-marca">${marca}</h1>
+        <p class="hero-bajada">${bajada}</p>
+        <div class="hero-cta">
+          <button class="primario" type="button" data-ir-guardarropa>Entrar al guardarropa</button>
+          <a class="secundario" href="https://wa.me/${WHATSAPP_NEGOCIO}" target="_blank" rel="noopener noreferrer">WhatsApp ${WHATSAPP_LABEL}</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="bloque dual" aria-label="Líneas">
+      <h2 class="bloque-titulo">Dos líneas. Una noche.</h2>
+      <p class="bloque-texto">Pituco para él. Pituca para ella. Mismo guardarropa, mismo brillo.</p>
+      <div class="dual-grid">
+        <button type="button" class="dual-card" data-linea-hero="pituco" aria-pressed="${!esPituca}">
+          <img src="/logo.jpg" alt="" width="200" height="200" />
+          <span>Pituco</span>
+        </button>
+        <button type="button" class="dual-card" data-linea-hero="pituca" aria-pressed="${esPituca}">
+          <img src="/logo-pituca.jpg" alt="" width="200" height="200" />
+          <span>Pituca</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="bloque catalogo-preview" id="guardarropa-preview" aria-label="Guardarropa">
+      <div class="bloque-cabeza">
+        <h2 class="bloque-titulo">Guardarropa</h2>
+        <p class="bloque-texto">${esPituca ? "Elegí la prenda. El número es cuántas hay de ese color." : "Elegí talle. Cada talle es una pieza."}</p>
+      </div>
+      ${listaPiezas()}
+    </section>
+
+    <section class="bloque reel" aria-label="Reel">
+      <h2 class="bloque-titulo">La noche en movimiento</h2>
+      <p class="bloque-texto">Un gusto de lo que se vive con el guardarropa abierto.</p>
+      <div class="reel-marco">
+        <video
+          class="reel-video"
+          src="/pituco-reel.mp4"
+          playsinline
+          muted
+          loop
+          autoplay
+          controls
+          poster="/logo.jpg"
+        ></video>
+      </div>
+    </section>
+
+    <section class="bloque pedido" aria-label="Cómo pedir">
+      <h2 class="bloque-titulo">Cómo pedís</h2>
+      <ol class="pasos">
+        <li>Elegís línea y prenda.</li>
+        <li>Armás la cuenta de la noche.</li>
+        <li>Mandás el pedido por WhatsApp.</li>
+      </ol>
+      <div class="hero-cta">
+        <button class="primario" type="button" data-ir-cuenta ${state.cuenta.length ? "" : "disabled"}>
+          Ver cuenta (${state.cuenta.length})
+        </button>
+        <a class="secundario" href="https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent("Hola Pituco Club, quiero ver el guardarropa de la noche.")}" target="_blank" rel="noopener noreferrer">Escribir ahora</a>
+      </div>
+      <p class="whatsapp">WhatsApp del negocio: ${WHATSAPP_LABEL}</p>
+    </section>
+
+    <footer class="pie">
+      <p class="pie-marca">${marca}</p>
+      <p class="pie-meta">Mendoza · Guardarropa VIP · pitucoclub.com</p>
+      <div class="pie-links">
+        <a href="${IG}" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://wa.me/${WHATSAPP_NEGOCIO}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      </div>
+    </footer>
+  `;
+}
+
+function vistaGuardarropa() {
+  return `<section class="bloque catalogo-solo">${listaPiezas()}</section>`;
+}
+
+function listaPiezas() {
+  const deLinea = piezas.filter((pieza) => pieza.linea === state.linea);
+  const lista =
+    state.filtro === "todo" ? deLinea : deLinea.filter((pieza) => pieza.grupo === state.filtro);
+  return `
+    <div class="filtros" role="toolbar" aria-label="Filtrar guardarropa">
+      ${gruposDe(state.linea)
+        .map(
+          (grupo) => `
+            <button type="button" data-filtro="${grupo.id}" aria-pressed="${state.filtro === grupo.id}">
+              ${grupo.nombre}
+            </button>`,
+        )
+        .join("")}
+    </div>
+    <div class="layout">
+      <div>
+        ${lista.map((pieza) => ticket(pieza, "h3")).join("") || `<p class="vacia">No hay piezas en este grupo.</p>`}
+      </div>
+      ${panelCuenta()}
+    </div>
+  `;
+}
+
+function vistaCuenta() {
+  return `<section class="layout layout-solo"><div>${panelCuenta()}</div></section>`;
+}
+
+function ticket(pieza, nivel) {
+  const talleElegido = state.elegido[pieza.id] || "";
+  const restantes = queda(pieza, talleElegido);
+  const yaEsta = pieza.talles.length ? restantes === 0 && Boolean(talleElegido) : restantes <= 0;
+  const faltaTalle = pieza.talles.length > 0 && !talleElegido;
+  const etiqueta = yaEsta
+    ? "Ya está en la cuenta"
+    : faltaTalle
+      ? "Elegí un talle"
+      : "Sumar a la cuenta";
+  const existencia =
+    typeof pieza.stock === "number"
+      ? `<p class="existencia">${pieza.color ? `${pieza.color} · ` : ""}${restantes === 1 ? "Queda 1" : `Quedan ${Math.max(restantes, 0)}`}</p>`
+      : "";
+  const swatch =
+    pieza.tela === "perfume"
+      ? `<div class="swatch perfume" aria-hidden="true"><div class="frasco"></div></div>`
+      : `<div class="swatch ${pieza.tela}" aria-hidden="true"></div>`;
+  const talles = pieza.talles.length
+    ? `<ul class="talles">${pieza.talles
+        .map((talle) => {
+          const tomado = enCuenta(pieza.id, talle);
+          return `<li><button type="button" data-talle="${talle}" data-id="${pieza.id}" aria-pressed="${talleElegido === talle}" ${tomado ? "disabled" : ""}>${talle}</button></li>`;
+        })
+        .join("")}</ul>`
+    : "";
+
+  return `
+    <article class="ticket${state.pulsoId === pieza.id ? " entra" : ""}">
+      <header>
+        <div>
+          <${nivel}>${pieza.nombre}</${nivel}>
+          <p class="detalle">${pieza.detalle}</p>
+        </div>
+        <p class="precio">${moneda(pieza.precio)}</p>
+      </header>
+      ${swatch}
+      ${existencia}
+      ${talles}
+      <button class="accion" type="button" data-sumar="${pieza.id}" ${faltaTalle || yaEsta ? "disabled" : ""}>
+        ${etiqueta}
+      </button>
+      <p class="aviso">${state.aviso.startsWith(pieza.id) ? state.aviso.slice(pieza.id.length) : ""}</p>
+    </article>
+  `;
+}
+
+function panelCuenta() {
+  const lineas = state.cuenta
+    .map(
+      (item, index) => `
+        <div class="linea-pedido${state.pulsoId === item.id ? " entra" : ""}">
+          <p>${item.nombre}${detalleCuenta(item)}</p>
+          <p>${moneda(item.precio)}</p>
+          <button type="button" data-quitar="${index}">Quitar</button>
+        </div>`,
+    )
+    .join("");
+
+  const vacia = state.cuenta.length === 0;
+  return `
+    <aside class="cuenta" aria-label="Cuenta de la noche">
+      <h2>Cuenta</h2>
+      ${vacia ? `<p class="vacia">Todavía no sumaste nada. El guardarropa sigue abierto.</p>` : lineas}
+      <div class="total"><span>Total</span><strong>${moneda(total())}</strong></div>
+      <div class="acciones-cuenta">
+        <button class="primario" type="button" data-copiar ${vacia ? "disabled" : ""}>Copiar pedido</button>
+        <button class="secundario" type="button" data-whatsapp ${vacia ? "disabled" : ""}>Abrir WhatsApp</button>
+        <a class="secundario ig-pedido" href="https://ig.me/m/pitucoclub" target="_blank" rel="noopener noreferrer">Escribir por Instagram</a>
+      </div>
+      <p class="whatsapp">WhatsApp del negocio: ${WHATSAPP_LABEL}</p>
+      <p class="estado" role="status">${escapeHtml(state.aviso.startsWith("global") ? state.aviso.slice(6) : "")}</p>
+    </aside>
+  `;
+}
+
+function escapeHtml(valor) {
+  return String(valor)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function enganchar() {
+  app.querySelectorAll("[data-linea]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      state.linea = boton.dataset.linea;
+      state.filtro = "todo";
+      state.aviso = "";
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-linea-hero]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      state.linea = boton.dataset.lineaHero;
+      state.filtro = "todo";
+      state.vista = "noche";
+      state.aviso = "";
+      render();
+      document.getElementById("guardarropa-preview")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  app.querySelectorAll("nav [data-vista]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      state.vista = boton.dataset.vista;
+      state.aviso = "";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  app.querySelector("[data-ir-guardarropa]")?.addEventListener("click", () => {
+    document.getElementById("guardarropa-preview")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  app.querySelector("[data-ir-cuenta]")?.addEventListener("click", () => {
+    state.vista = "cuenta";
+    state.aviso = "";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  app.querySelectorAll("[data-filtro]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      state.filtro = boton.dataset.filtro;
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-talle]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      state.elegido[boton.dataset.id] = boton.dataset.talle;
+      state.aviso = "";
+      render();
+    });
+  });
+
+  app.querySelectorAll("[data-sumar]").forEach((boton) => {
+    boton.addEventListener("click", () => sumar(boton.dataset.sumar));
+  });
+
+  app.querySelectorAll("[data-quitar]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      state.cuenta.splice(Number(boton.dataset.quitar), 1);
+      state.aviso = "";
+      render();
+    });
+  });
+
+  app.querySelector("[data-copiar]")?.addEventListener("click", copiar);
+  app.querySelector("[data-whatsapp]")?.addEventListener("click", abrirWhatsapp);
+}
+
+function sumar(id) {
+  const pieza = piezaPorId(id);
+  const talle = pieza.talles.length ? state.elegido[id] || "" : "";
+  if (pieza.talles.length && !talle) {
+    state.aviso = `${id}Elegí un talle.`;
+    render();
+    return;
+  }
+  if (queda(pieza, talle) <= 0) {
+    state.aviso = `${id}${pieza.talles.length ? "Ese talle ya está en la cuenta." : "No quedan más."}`;
+    render();
+    return;
+  }
+  state.cuenta.push({
+    id,
+    nombre: pieza.nombre,
+    talle,
+    color: pieza.color || "",
+    precio: pieza.precio,
+  });
+  state.aviso = `globalSumaste ${pieza.nombre}${detalleCuenta({ color: pieza.color, talle })}.`;
+  state.pulsoId = id;
+  render();
+}
+
+async function copiar() {
+  try {
+    await navigator.clipboard.writeText(textoPedido());
+    state.aviso = "globalPedido copiado.";
+  } catch {
+    state.aviso = "globalNo se pudo copiar el pedido.";
+  }
+  render();
+}
+
+function abrirWhatsapp() {
+  const url = `https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent(textoPedido())}`;
+  window.open(url, "_blank", "noopener");
+  state.aviso = "globalSe abrió WhatsApp con el pedido.";
+  render();
+}
+
+render();
