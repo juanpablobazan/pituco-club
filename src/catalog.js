@@ -55,12 +55,10 @@ const catalogo = [
     foto: "/catalog/05.jpg",
     nombre: "Pantalón wide-leg tan",
     detalle: "Wide-leg linen-style.",
-    linea: "pituca",
+    linea: "pituco",
     grupo: "pantalones",
-    color: "Tan",
-    stock: 1,
     precio: 28000,
-    talles: [],
+    talles: ["40", "42", "44", "46"],
   },
   {
     id: "cargo-jogger-tan",
@@ -79,12 +77,10 @@ const catalogo = [
     foto: "/catalog/07.jpg",
     nombre: "Shorts negros plisados",
     detalle: "Plisados wide-leg.",
-    linea: "pituca",
-    grupo: "shorts",
-    color: "Negro",
-    stock: 2,
+    linea: "pituco",
+    grupo: "bermudas",
     precio: 20000,
-    talles: [],
+    talles: ["40", "42", "44", "46"],
   },
   {
     id: "over-lino-set",
@@ -158,6 +154,7 @@ export const piezas = catalogo.map((pieza) => ({
 const gruposPituco = [
   { id: "todo", nombre: "Todo" },
   { id: "pantalones", nombre: "Pantalones" },
+  { id: "bermudas", nombre: "Bermudas" },
   { id: "arriba", nombre: "Remeras y camisas" },
   { id: "fragancia", nombre: "Fragancia" },
 ];
@@ -166,7 +163,6 @@ const gruposPituca = [
   { id: "todo", nombre: "Todo" },
   { id: "tops", nombre: "Tops" },
   { id: "shorts", nombre: "Shorts" },
-  { id: "pantalones", nombre: "Pantalones" },
   { id: "enterizos", nombre: "Enterizos" },
 ];
 
