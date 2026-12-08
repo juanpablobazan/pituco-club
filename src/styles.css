@@ -454,6 +454,93 @@ button {
 .existencia {
   margin: 0 0 12px;
   color: var(--bronce);
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+}
+
+.existencia.agotado {
+  color: var(--cherry);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+}
+
+.look-eyebrow,
+.drop-sello {
+  margin: 0;
+  color: var(--bronce);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.drop-sello {
+  margin: 0 0 10px;
+  color: var(--cherry);
+}
+
+.look-dia {
+  gap: 18px;
+}
+
+.ticket-drop {
+  border-color: rgba(255, 47, 154, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 47, 154, 0.18), 0 18px 40px rgba(0, 0, 0, 0.35);
+  margin-bottom: 8px;
+}
+
+.ticket-agotado {
+  opacity: 0.72;
+}
+
+.ticket-agotado .pieza-foto {
+  filter: grayscale(0.35);
+}
+
+.pedir-ya {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  text-decoration: none;
+}
+
+.pedir-ya:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.look-cta {
+  margin-top: 4px;
+}
+
+.lead-vip {
+  padding-top: 36px;
+  padding-bottom: 20px;
+  border-top: 1px solid rgba(228, 193, 106, 0.22);
+  border-bottom: 1px solid rgba(255, 47, 154, 0.18);
+}
+
+.lead-vip .primario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 22px;
+  margin-top: 4px;
+  text-decoration: none;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.cuenta-linea {
+  margin: 0 0 12px;
+  color: var(--humo);
+  font-size: 0.9rem;
 }
 
 .pieza-foto {
@@ -513,12 +600,12 @@ button {
 }
 
 .bgm-toggle {
-  min-height: 40px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid rgba(228, 193, 106, 0.7);
   background: rgba(5, 5, 5, 0.75);
   color: var(--bronce);
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -537,13 +624,13 @@ button {
   right: 14px;
   bottom: calc(72px + env(safe-area-inset-bottom));
   z-index: 6;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   border: 1px solid rgba(255, 47, 154, 0.7);
   background: rgba(5, 5, 5, 0.92);
   color: var(--cherry);
-  font-size: 1.15rem;
+  font-size: 1.55rem;
   font-weight: 700;
   line-height: 1;
   backdrop-filter: blur(8px);
@@ -963,6 +1050,9 @@ button {
 
   .bgm-fab {
     bottom: 22px;
+    width: 52px;
+    height: 52px;
+    font-size: 1.25rem;
   }
 
   .contenido {
@@ -1192,6 +1282,29 @@ button {
 
   .lineas {
     justify-content: center;
+  }
+
+  .bgm-toggle {
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 0.95rem;
+  }
+
+  .bgm-fab {
+    width: 68px;
+    height: 68px;
+    font-size: 1.7rem;
+    right: 16px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  .lead-vip .primario {
+    width: 100%;
+  }
+
+  .talles button {
+    min-width: 52px;
+    min-height: 48px;
   }
 }
 

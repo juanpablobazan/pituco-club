@@ -93,6 +93,7 @@ const pituco = [
     precio: 42500,
     grupo: "bermudas",
     tela: "sastre",
+    drop: true,
   },
   {
     id: "erba-pura",
@@ -156,6 +157,7 @@ const pituca = [
     precio: 38000,
     grupo: "shorts",
     tela: "engomado",
+    drop: true,
   },
   {
     id: "shorts-lima",
@@ -181,7 +183,7 @@ const pituca = [
     grupo: "enterizos",
     tela: "encaje",
   },
-].map((pieza) => ({ ...pieza, linea: "pituca", talles: [] }));
+].map((pieza) => ({ ...pieza, linea: "pituca", talles: pieza.talles || [] }));
 
 export const piezas = [...pituco, ...pituca];
 
@@ -202,6 +204,14 @@ const gruposPituca = [
 
 export function gruposDe(linea) {
   return linea === "pituca" ? gruposPituca : gruposPituco;
+}
+
+export function lookDelDia(linea) {
+  const deLinea = piezas
+    .filter((pieza) => pieza.linea === linea)
+    .slice()
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  return deLinea.find((pieza) => pieza.drop) || deLinea.find((pieza) => pieza.foto) || deLinea[0];
 }
 
 export function moneda(valor) {

@@ -1,9 +1,11 @@
-import { gruposDe, moneda, piezas } from "./catalog.js";
+import { gruposDe, lookDelDia, moneda, piezas } from "./catalog.js";
 
 const CLAVE = "pituco-noche";
 const WHATSAPP_NEGOCIO = "5492617569510";
 const WHATSAPP_LABEL = "+54 9 261 756-9510";
 const IG = "https://www.instagram.com/pitucoclub/";
+const TEXTO_DROP =
+  "Quiero aviso del próximo drop Pituco Club";
 
 const state = cargar();
 const app = document.querySelector("#app");
@@ -55,24 +57,47 @@ function queda(pieza, talle = "") {
   return (pieza.stock ?? 1) - tomados(pieza.id);
 }
 
+function tallesLibres(pieza) {
+  return pieza.talles.filter((talle) => !enCuenta(pieza.id, talle));
+}
+
+function agotada(pieza) {
+  if (pieza.talles.length) return tallesLibres(pieza).length === 0;
+  return queda(pieza) <= 0;
+}
+
 function detalleCuenta(item) {
   const partes = [];
   if (item.color) partes.push(item.color);
   if (item.talle) partes.push(`talle ${item.talle}`);
-  return partes.length ? `, ${partes.join(", ")}` : "";
+  return partes.length ? ` · ${partes.join(" · ")}` : "";
 }
 
 function total() {
   return state.cuenta.reduce((suma, item) => suma + item.precio, 0);
 }
 
+function etiquetaLineaPedido() {
+  if (!state.cuenta.length) return state.linea === "pituca" ? "Pituca" : "Pituco";
+  const lineas = new Set(state.cuenta.map((item) => item.linea || "pituco"));
+  if (lineas.size === 1) return lineas.has("pituca") ? "Pituca" : "Pituco";
+  return "Pituco / Pituca";
+}
+
 function textoPedido() {
   const lineas = state.cuenta.map(
-    (item) => `- ${item.nombre}${detalleCuenta(item)} — ${moneda(item.precio)}`,
+    (item) => `• ${item.nombre}${detalleCuenta(item)}`,
   );
-  return [`Pedido de la noche — Pituco Club`, ...lineas, `Total: ${moneda(total())}`].join(
-    "\n",
-  );
+  return [
+    "Hola Pituco Club",
+    ...lineas,
+    `Línea ${etiquetaLineaPedido()}`,
+    `Total ${moneda(total())}`,
+  ].join("\n");
+}
+
+function linkWhatsApp(texto) {
+  return `https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent(texto)}`;
 }
 
 function render() {
@@ -89,15 +114,15 @@ function render() {
           </button>
           <div class="lado">
             <a class="ig" href="${IG}" target="_blank" rel="noopener noreferrer">@pitucoclub</a>
-            <button class="bgm-toggle" type="button" data-bgm aria-pressed="false" aria-label="Activar música de fondo">
-              ♪ Música
+            <button class="bgm-toggle" type="button" data-bgm aria-pressed="false" aria-label="Activar música Karibu">
+              ♪ Karibu
             </button>
             <nav class="nav-escritorio" aria-label="Secciones"></nav>
           </div>
         </header>
         <main class="contenido"></main>
         <nav class="nav-movil" aria-label="Secciones"></nav>
-        <button class="bgm-fab" type="button" data-bgm-fab aria-pressed="false" aria-label="Activar música de fondo">
+        <button class="bgm-fab" type="button" data-bgm-fab aria-pressed="false" aria-label="Activar música Karibu">
           ♪
         </button>
         <audio
@@ -180,8 +205,9 @@ function vistaNoche() {
   const esPituca = state.linea === "pituca";
   const marca = esPituca ? "PITUCA CLUB" : "PITUCO CLUB";
   const bajada = esPituca
-    ? "Prendas para ella. Elegí color, armá la cuenta y mandá el pedido por WhatsApp."
-    : "Prendas para él. Elegí talle, armá la cuenta de la noche y pedí por WhatsApp.";
+    ? "Prendas para ella. Elegí, armá la cuenta y pedí por WhatsApp en un tap."
+    : "Prendas para él. Elegí talle, armá la cuenta y pedí por WhatsApp en un tap.";
+  const look = lookDelDia(state.linea);
 
   return `
     <section class="hero" aria-label="Inicio">
@@ -190,9 +216,21 @@ function vistaNoche() {
         <h1 class="hero-marca">${marca}</h1>
         <p class="hero-bajada">${bajada}</p>
         <div class="hero-cta">
-          <button class="primario" type="button" data-ir-guardarropa>Entrar al guardarropa</button>
-          <a class="secundario" href="https://wa.me/${WHATSAPP_NEGOCIO}" target="_blank" rel="noopener noreferrer">WhatsApp ${WHATSAPP_LABEL}</a>
+          <button class="primario" type="button" data-ir-look>Ver look del día</button>
+          <a class="secundario" href="${linkWhatsApp("Hola Pituco Club, quiero ver el guardarropa.")}" target="_blank" rel="noopener noreferrer">WhatsApp ${WHATSAPP_LABEL}</a>
         </div>
+      </div>
+    </section>
+
+    <section class="bloque look-dia" id="look-dia" aria-label="Look del día">
+      <div class="bloque-cabeza">
+        <p class="look-eyebrow">Drop de la noche</p>
+        <h2 class="bloque-titulo">Look del día</h2>
+        <p class="bloque-texto">Una pieza. Si te cierra, pedila. El guardarropa completo está un tap más abajo.</p>
+      </div>
+      ${ticket(look, "h3", { destacado: true })}
+      <div class="hero-cta look-cta">
+        <button class="secundario" type="button" data-ir-guardarropa>Ver todo el guardarropa</button>
       </div>
     </section>
 
@@ -211,12 +249,10 @@ function vistaNoche() {
       </div>
     </section>
 
-    <section class="bloque catalogo-preview" id="guardarropa-preview" aria-label="Guardarropa">
-      <div class="bloque-cabeza">
-        <h2 class="bloque-titulo">Guardarropa</h2>
-        <p class="bloque-texto">${esPituca ? "Elegí la prenda. El número es cuántas hay de ese color." : "Elegí talle. Cada talle es una pieza."}</p>
-      </div>
-      ${listaPiezas()}
+    <section class="bloque lead-vip" aria-label="Próximo drop">
+      <h2 class="bloque-titulo">Avisame del próximo drop</h2>
+      <p class="bloque-texto">Stock nuevo, primero a vos. Un mensaje y quedás en la lista VIP.</p>
+      <a class="primario" href="${linkWhatsApp(TEXTO_DROP)}" target="_blank" rel="noopener noreferrer">Avisame del próximo drop</a>
     </section>
 
     <section class="bloque reel" aria-label="Reel">
@@ -239,15 +275,14 @@ function vistaNoche() {
     <section class="bloque pedido" aria-label="Cómo pedir">
       <h2 class="bloque-titulo">Cómo pedís</h2>
       <ol class="pasos">
-        <li>Elegís línea y prenda.</li>
-        <li>Armás la cuenta de la noche.</li>
-        <li>Mandás el pedido por WhatsApp.</li>
+        <li>Elegís prenda y talle.</li>
+        <li>Armás la cuenta.</li>
+        <li>Un tap abre WhatsApp con el pedido listo.</li>
       </ol>
       <div class="hero-cta">
         <button class="primario" type="button" data-ir-cuenta ${state.cuenta.length ? "" : "disabled"}>
-          Ver cuenta (${state.cuenta.length})
+          Pedir por WhatsApp (${state.cuenta.length})
         </button>
-        <a class="secundario" href="https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent("Hola Pituco Club, quiero ver el guardarropa de la noche.")}" target="_blank" rel="noopener noreferrer">Escribir ahora</a>
       </div>
       <p class="whatsapp">WhatsApp del negocio: ${WHATSAPP_LABEL}</p>
     </section>
@@ -257,7 +292,7 @@ function vistaNoche() {
       <p class="pie-meta">Mendoza · Guardarropa VIP · pitucoclub.com</p>
       <div class="pie-links">
         <a href="${IG}" target="_blank" rel="noopener noreferrer">Instagram</a>
-        <a href="https://wa.me/${WHATSAPP_NEGOCIO}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a href="${linkWhatsApp(TEXTO_DROP)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </div>
     </footer>
   `;
@@ -298,36 +333,53 @@ function vistaCuenta() {
   return `<section class="layout layout-solo"><div>${panelCuenta()}</div></section>`;
 }
 
-function ticket(pieza, nivel) {
+function stockHtml(pieza) {
+  if (agotada(pieza)) {
+    return `<p class="existencia agotado">Agotado</p>`;
+  }
+  if (pieza.talles.length) {
+    const libres = tallesLibres(pieza);
+    return `<p class="existencia">Talles: ${libres.join(" · ")}</p>`;
+  }
+  if (typeof pieza.stock === "number") {
+    const restantes = queda(pieza);
+    return `<p class="existencia">${pieza.color ? `${pieza.color} · ` : ""}${restantes === 1 ? "Queda 1" : `Quedan ${Math.max(restantes, 0)}`}</p>`;
+  }
+  return "";
+}
+
+function ticket(pieza, nivel, opts = {}) {
   const talleElegido = state.elegido[pieza.id] || "";
+  const sinStock = agotada(pieza);
   const restantes = queda(pieza, talleElegido);
   const yaEsta = pieza.talles.length ? restantes === 0 && Boolean(talleElegido) : restantes <= 0;
-  const faltaTalle = pieza.talles.length > 0 && !talleElegido;
-  const etiqueta = yaEsta
-    ? "Ya está en la cuenta"
-    : faltaTalle
-      ? "Elegí un talle"
-      : "Sumar a la cuenta";
-  const existencia =
-    typeof pieza.stock === "number"
-      ? `<p class="existencia">${pieza.color ? `${pieza.color} · ` : ""}${restantes === 1 ? "Queda 1" : `Quedan ${Math.max(restantes, 0)}`}</p>`
-      : "";
+  const faltaTalle = pieza.talles.length > 0 && !talleElegido && !sinStock;
+  const etiqueta = sinStock
+    ? "Agotado"
+    : yaEsta
+      ? "Ya está en la cuenta"
+      : faltaTalle
+        ? "Elegí un talle"
+        : opts.destacado
+          ? "Sumar y pedir"
+          : "Sumar a la cuenta";
   const visual = pieza.foto
     ? `<div class="pieza-foto"><img src="${pieza.foto}" alt="${escapeHtml(pieza.nombre)}" width="640" height="800" loading="lazy" decoding="async" /></div>`
     : pieza.tela === "perfume"
       ? `<div class="swatch perfume" aria-hidden="true"><div class="frasco"></div></div>`
       : `<div class="swatch ${pieza.tela || ""}" aria-hidden="true"></div>`;
   const talles = pieza.talles.length
-    ? `<ul class="talles">${pieza.talles
+    ? `<ul class="talles" aria-label="Talles disponibles">${pieza.talles
         .map((talle) => {
           const tomado = enCuenta(pieza.id, talle);
-          return `<li><button type="button" data-talle="${talle}" data-id="${pieza.id}" aria-pressed="${talleElegido === talle}" ${tomado ? "disabled" : ""}>${talle}</button></li>`;
+          return `<li><button type="button" data-talle="${talle}" data-id="${pieza.id}" aria-pressed="${talleElegido === talle}" ${tomado ? "disabled" : ""} title="${tomado ? "Agotado" : `Talle ${talle}`}">${talle}${tomado ? " · ×" : ""}</button></li>`;
         })
         .join("")}</ul>`
     : "";
 
   return `
-    <article class="ticket${state.pulsoId === pieza.id ? " entra" : ""}" data-reveal>
+    <article class="ticket${opts.destacado ? " ticket-drop" : ""}${sinStock ? " ticket-agotado" : ""}${state.pulsoId === pieza.id ? " entra" : ""}" data-reveal>
+      ${opts.destacado ? `<p class="drop-sello">Look del día</p>` : ""}
       <header>
         <div>
           <${nivel}>${pieza.nombre}</${nivel}>
@@ -336,11 +388,12 @@ function ticket(pieza, nivel) {
         <p class="precio">${moneda(pieza.precio)}</p>
       </header>
       ${visual}
-      ${existencia}
+      ${stockHtml(pieza)}
       ${talles}
-      <button class="accion" type="button" data-sumar="${pieza.id}" ${faltaTalle || yaEsta ? "disabled" : ""}>
+      <button class="accion" type="button" data-sumar="${pieza.id}" ${faltaTalle || yaEsta || sinStock ? "disabled" : ""}>
         ${etiqueta}
       </button>
+      ${opts.destacado && !sinStock ? `<button class="primario pedir-ya" type="button" data-pedir-ya="${pieza.id}" ${faltaTalle ? "disabled" : ""}>Pedir por WhatsApp</button>` : ""}
       <p class="aviso">${state.aviso.startsWith(pieza.id) ? state.aviso.slice(pieza.id.length) : ""}</p>
     </article>
   `;
@@ -364,9 +417,10 @@ function panelCuenta() {
       <h2>Cuenta</h2>
       ${vacia ? `<p class="vacia">Todavía no sumaste nada. El guardarropa sigue abierto.</p>` : lineas}
       <div class="total"><span>Total</span><strong>${moneda(total())}</strong></div>
+      <p class="cuenta-linea">Línea ${etiquetaLineaPedido()}</p>
       <div class="acciones-cuenta">
-        <button class="primario" type="button" data-copiar ${vacia ? "disabled" : ""}>Copiar pedido</button>
-        <button class="secundario" type="button" data-whatsapp ${vacia ? "disabled" : ""}>Abrir WhatsApp</button>
+        <button class="primario" type="button" data-whatsapp ${vacia ? "disabled" : ""}>Pedir por WhatsApp</button>
+        <button class="secundario" type="button" data-copiar ${vacia ? "disabled" : ""}>Copiar pedido</button>
         <a class="secundario ig-pedido" href="https://ig.me/m/pitucoclub" target="_blank" rel="noopener noreferrer">Escribir por Instagram</a>
       </div>
       <p class="whatsapp">WhatsApp del negocio: ${WHATSAPP_LABEL}</p>
@@ -400,7 +454,7 @@ function enganchar() {
       state.vista = "noche";
       state.aviso = "";
       render();
-      document.getElementById("guardarropa-preview")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("look-dia")?.scrollIntoView({ behavior: "smooth" });
     });
   });
 
@@ -413,15 +467,24 @@ function enganchar() {
     });
   });
 
+  app.querySelector("[data-ir-look]")?.addEventListener("click", () => {
+    document.getElementById("look-dia")?.scrollIntoView({ behavior: "smooth" });
+  });
+
   app.querySelector("[data-ir-guardarropa]")?.addEventListener("click", () => {
-    document.getElementById("guardarropa-preview")?.scrollIntoView({ behavior: "smooth" });
+    state.vista = "guardarropa";
+    state.aviso = "";
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   app.querySelector("[data-ir-cuenta]")?.addEventListener("click", () => {
+    if (!state.cuenta.length) return;
     state.vista = "cuenta";
     state.aviso = "";
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    abrirWhatsapp();
   });
 
   app.querySelectorAll("[data-filtro]").forEach((boton) => {
@@ -443,6 +506,12 @@ function enganchar() {
     boton.addEventListener("click", () => sumar(boton.dataset.sumar));
   });
 
+  app.querySelectorAll("[data-pedir-ya]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      if (sumar(boton.dataset.pedirYa, { silent: true })) abrirWhatsapp();
+    });
+  });
+
   app.querySelectorAll("[data-quitar]").forEach((boton) => {
     boton.addEventListener("click", () => {
       state.cuenta.splice(Number(boton.dataset.quitar), 1);
@@ -455,18 +524,19 @@ function enganchar() {
   app.querySelector("[data-whatsapp]")?.addEventListener("click", abrirWhatsapp);
 }
 
-function sumar(id) {
+function sumar(id, opts = {}) {
   const pieza = piezaPorId(id);
+  if (!pieza) return false;
   const talle = pieza.talles.length ? state.elegido[id] || "" : "";
   if (pieza.talles.length && !talle) {
     state.aviso = `${id}Elegí un talle.`;
     render();
-    return;
+    return false;
   }
-  if (queda(pieza, talle) <= 0) {
-    state.aviso = `${id}${pieza.talles.length ? "Ese talle ya está en la cuenta." : "No quedan más."}`;
+  if (agotada(pieza) || queda(pieza, talle) <= 0) {
+    state.aviso = `${id}${pieza.talles.length ? "Ese talle ya está en la cuenta." : "Agotado."}`;
     render();
-    return;
+    return false;
   }
   state.cuenta.push({
     id,
@@ -474,10 +544,14 @@ function sumar(id) {
     talle,
     color: pieza.color || "",
     precio: pieza.precio,
+    linea: pieza.linea,
   });
-  state.aviso = `globalSumaste ${pieza.nombre}${detalleCuenta({ color: pieza.color, talle })}.`;
+  if (!opts.silent) {
+    state.aviso = `globalSumaste ${pieza.nombre}${detalleCuenta({ color: pieza.color, talle })}.`;
+  }
   state.pulsoId = id;
   render();
+  return true;
 }
 
 async function copiar() {
@@ -491,9 +565,9 @@ async function copiar() {
 }
 
 function abrirWhatsapp() {
-  const url = `https://wa.me/${WHATSAPP_NEGOCIO}?text=${encodeURIComponent(textoPedido())}`;
-  window.open(url, "_blank", "noopener");
-  state.aviso = "globalSe abrió WhatsApp con el pedido.";
+  if (!state.cuenta.length) return;
+  window.open(linkWhatsApp(textoPedido()), "_blank", "noopener");
+  state.aviso = "globalWhatsApp abierto con el pedido.";
   render();
 }
 
@@ -508,7 +582,7 @@ function pintarBgm(sonando) {
     boton.title = sonando ? "Karibu Instru — sonando" : "Karibu Instru — El Chino Ramos";
     boton.classList.toggle("on", sonando);
     if (boton.hasAttribute("data-bgm")) {
-      boton.textContent = sonando ? "♪ Karibu" : "♪ Música";
+      boton.textContent = sonando ? "♪ Karibu" : "♪ Karibu";
     } else {
       boton.textContent = sonando ? "❚❚" : "♪";
     }
@@ -653,7 +727,6 @@ function initBgm() {
     }, 250);
   }
 
-  // Warm decode under mute when possible (does not unmute).
   const warm = () => {
     audio.muted = true;
     const p = audio.play();
@@ -673,15 +746,12 @@ function initBgm() {
       return;
     }
 
-    // iOS/Android: el play del <audio> debe ocurrir en el mismo gesto.
     const mp3Ok = await playMp3();
 
-    // SoundCloud encima si el widget ya está listo (mismo tap).
     if (widget && scListo) {
       try {
         widget.setVolume(78);
         widget.play();
-        // Si SC arranca, el evento PLAY corta el mp3.
         window.setTimeout(() => {
           if (!usandoSc && !mp3Ok) setSonando(false);
         }, 1200);
@@ -694,7 +764,6 @@ function initBgm() {
   };
 
   botones.forEach((boton) => {
-    // Un solo handler: click cubre tap mobile y evita double-toggle con touchend.
     boton.addEventListener("click", toggle);
   });
 
