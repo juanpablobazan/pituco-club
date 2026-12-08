@@ -156,7 +156,7 @@ button {
   padding: 0 0 108px;
 }
 
-/* —— Hero full-bleed —— */
+/* —— Hero full-bleed look —— */
 .hero {
   position: relative;
   left: 50%;
@@ -164,16 +164,37 @@ button {
   margin-left: -50vw;
   margin-right: -50vw;
   width: 100vw;
-  min-height: calc(100svh - 120px);
+  min-height: calc(100svh - 108px);
   display: grid;
-  align-items: center;
-  padding: 12px 0 36px;
+  align-items: end;
+  padding: 12px 0 40px;
   overflow: hidden;
+  background: var(--noche);
+}
+
+.hero-look .hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-look .hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  transform: scale(1.04);
+  animation: ken-burns 18s ease-in-out infinite alternate;
+}
+
+.hero-velo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   background:
-    linear-gradient(180deg, transparent 0%, rgba(5, 5, 5, 0.35) 45%, var(--noche) 92%),
-    radial-gradient(ellipse at 50% 20%, rgba(255, 47, 154, 0.22), transparent 50%),
-    radial-gradient(ellipse at 70% 60%, rgba(228, 193, 106, 0.1), transparent 42%),
-    var(--noche);
+    linear-gradient(180deg, rgba(5, 5, 5, 0.28) 0%, rgba(5, 5, 5, 0.42) 38%, rgba(5, 5, 5, 0.92) 78%, var(--noche) 100%),
+    radial-gradient(ellipse at 50% 18%, rgba(255, 47, 154, 0.22), transparent 48%);
+  pointer-events: none;
 }
 
 .hero::before {
@@ -181,17 +202,29 @@ button {
   position: absolute;
   inset: -10% 10% auto;
   height: 55%;
+  z-index: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 40%, rgba(255, 47, 154, 0.28), transparent 62%);
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 47, 154, 0.22), transparent 62%);
   animation: cherry-breath 5.5s ease-in-out infinite alternate;
 }
 
 .hero-plano {
+  position: relative;
+  z-index: 2;
   width: min(var(--ancho), calc(100% - 28px));
   margin: 0 auto;
   display: grid;
-  gap: 16px;
+  gap: 14px;
   justify-items: start;
+}
+
+.hero-pieza {
+  margin: 0;
+  color: var(--bronce);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  max-width: 36ch;
+  animation: marca-entra 900ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-marca {
@@ -518,11 +551,108 @@ button {
   margin-top: 4px;
 }
 
+.look-pedido {
+  padding-top: 28px;
+}
+
+.ticket-plano {
+  background: transparent;
+  border-color: rgba(228, 193, 106, 0.28);
+  box-shadow: none;
+}
+
+.ticket-plano::before {
+  opacity: 0.55;
+}
+
+.voces {
+  gap: 18px;
+}
+
+.voces-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  max-width: 42ch;
+}
+
+.voces-lista li {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: clamp(1.15rem, 3.2vw, 1.45rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--lino);
+  border-left: 2px solid rgba(255, 47, 154, 0.55);
+  padding-left: 14px;
+}
+
+.coleccion-cabeza {
+  margin-bottom: 8px;
+}
+
 .lead-vip {
   padding-top: 36px;
   padding-bottom: 20px;
   border-top: 1px solid rgba(228, 193, 106, 0.22);
   border-bottom: 1px solid rgba(255, 47, 154, 0.18);
+}
+
+.barra-pedido {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(58px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(8, 4, 8, 0.94);
+  border-top: 1px solid rgba(255, 47, 154, 0.35);
+  backdrop-filter: blur(12px);
+}
+
+.barra-pedido[hidden] {
+  display: none !important;
+}
+
+.barra-pedido-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.barra-pedido-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--humo);
+}
+
+.barra-pedido-total {
+  font-variant-numeric: tabular-nums;
+  color: var(--bronce);
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.barra-pedido .primario {
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 0.92rem;
+}
+
+.shell.con-pedido .contenido {
+  padding-bottom: 168px;
+}
+
+.shell.con-pedido .bgm-fab {
+  bottom: calc(128px + env(safe-area-inset-bottom));
 }
 
 .lead-vip .primario {
@@ -822,10 +952,16 @@ button {
   min-width: 48px;
 }
 
-.talles button[aria-pressed="true"] {
+.talles button[aria-pressed="true"],
+.talles button.talle-on {
   background: var(--cherry);
   border-color: var(--cherry);
   color: #1a0610;
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 2px rgba(255, 47, 154, 0.35),
+    0 0 18px rgba(255, 47, 154, 0.35);
+  font-weight: 700;
 }
 
 .accion {
@@ -1055,8 +1191,30 @@ button {
     font-size: 1.25rem;
   }
 
+  .shell.con-pedido .bgm-fab {
+    bottom: 88px;
+  }
+
+  .barra-pedido {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(var(--ancho), calc(100% - 28px));
+    bottom: 22px;
+    border: 1px solid rgba(255, 47, 154, 0.35);
+    border-radius: 0;
+  }
+
   .contenido {
     padding-bottom: 48px;
+  }
+
+  .shell.con-pedido .contenido {
+    padding-bottom: 120px;
+  }
+
+  .hero-look .hero-media img {
+    object-position: center 22%;
   }
 
   .marca img {
@@ -1247,15 +1405,19 @@ button {
   }
 
   .hero {
-    min-height: calc(100svh - 168px);
-    align-items: start;
-    padding: 8px 0 20px;
+    min-height: calc(100svh - 156px);
+    align-items: end;
+    padding: 8px 0 28px;
   }
 
   .hero-plano {
     justify-items: center;
     text-align: center;
     gap: 12px;
+  }
+
+  .hero-pieza {
+    text-align: center;
   }
 
   .hero-marca {
