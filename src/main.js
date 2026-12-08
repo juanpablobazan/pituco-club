@@ -94,6 +94,10 @@ function render() {
         </header>
         <main class="contenido"></main>
         <nav class="nav-movil" aria-label="Secciones"></nav>
+        <button class="bgm-toggle" type="button" data-bgm aria-pressed="false" aria-label="Activar música">
+          Música
+        </button>
+        <audio class="bgm-audio" src="/audio/deep-house-loop.mp3" loop preload="metadata" playsinline></audio>
       </div>
     `;
     app.querySelector(".marca").addEventListener("click", () => {
@@ -102,6 +106,7 @@ function render() {
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+    initBgm();
   }
 
   const logo = app.querySelector(".marca img");
@@ -241,7 +246,10 @@ function vistaGuardarropa() {
 }
 
 function listaPiezas() {
-  const deLinea = piezas.filter((pieza) => pieza.linea === state.linea);
+  const deLinea = piezas
+    .filter((pieza) => pieza.linea === state.linea)
+    .slice()
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0));
   const lista =
     state.filtro === "todo" ? deLinea : deLinea.filter((pieza) => pieza.grupo === state.filtro);
   return `
@@ -282,10 +290,9 @@ function ticket(pieza, nivel) {
     typeof pieza.stock === "number"
       ? `<p class="existencia">${pieza.color ? `${pieza.color} · ` : ""}${restantes === 1 ? "Queda 1" : `Quedan ${Math.max(restantes, 0)}`}</p>`
       : "";
-  const swatch =
-    pieza.tela === "perfume"
-      ? `<div class="swatch perfume" aria-hidden="true"><div class="frasco"></div></div>`
-      : `<div class="swatch ${pieza.tela}" aria-hidden="true"></div>`;
+  const foto = pieza.foto
+    ? `<div class="pieza-foto"><img src="${pieza.foto}" alt="${escapeHtml(pieza.nombre)}" width="640" height="800" loading="lazy" decoding="async" /></div>`
+    : "";
   const talles = pieza.talles.length
     ? `<ul class="talles">${pieza.talles
         .map((talle) => {
@@ -304,7 +311,7 @@ function ticket(pieza, nivel) {
         </div>
         <p class="precio">${moneda(pieza.precio)}</p>
       </header>
-      ${swatch}
+      ${foto}
       ${existencia}
       ${talles}
       <button class="accion" type="button" data-sumar="${pieza.id}" ${faltaTalle || yaEsta ? "disabled" : ""}>
@@ -464,6 +471,60 @@ function abrirWhatsapp() {
   window.open(url, "_blank", "noopener");
   state.aviso = "globalSe abrió WhatsApp con el pedido.";
   render();
+}
+
+function pintarBgm(boton, audio, sonando) {
+  boton.setAttribute("aria-pressed", sonando ? "true" : "false");
+  boton.setAttribute("aria-label", sonando ? "Silenciar música" : "Activar música");
+  boton.textContent = sonando ? "Silencio" : "Música";
+  boton.classList.toggle("on", sonando);
+  audio.muted = !sonando;
+}
+
+function initBgm() {
+  const boton = app.querySelector("[data-bgm]");
+  const audio = app.querySelector(".bgm-audio");
+  if (!boton || !audio || boton.dataset.ready === "1") return;
+  boton.dataset.ready = "1";
+  audio.volume = 0.38;
+  audio.muted = true;
+  pintarBgm(boton, audio, false);
+
+  const intentarMuted = () => {
+    audio.muted = true;
+    const play = audio.play();
+    if (play && typeof play.catch === "function") play.catch(() => {});
+  };
+  intentarMuted();
+
+  boton.addEventListener("click", async () => {
+    const activar = boton.getAttribute("aria-pressed") !== "true";
+    try {
+      if (activar) {
+        audio.muted = false;
+        await audio.play();
+        pintarBgm(boton, audio, true);
+      } else {
+        audio.muted = true;
+        audio.pause();
+        pintarBgm(boton, audio, false);
+      }
+    } catch {
+      pintarBgm(boton, audio, false);
+    }
+  });
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden && boton.getAttribute("aria-pressed") === "true") {
+        audio.pause();
+      } else if (!document.hidden && boton.getAttribute("aria-pressed") === "true") {
+        audio.play().catch(() => {});
+      }
+    },
+    { passive: true },
+  );
 }
 
 render();
