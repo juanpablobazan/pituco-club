@@ -558,20 +558,38 @@ button {
   box-shadow: 0 0 20px rgba(255, 47, 154, 0.45);
 }
 
-.bgm-dock {
-  position: absolute;
+.bgm-audio {
+  position: fixed;
+  left: -9999px;
   width: 1px;
   height: 1px;
+  opacity: 0.01;
+  pointer-events: none;
+}
+
+.bgm-dock {
+  /* iOS blocks play() inside display:none / zero-size iframes */
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0.01;
   overflow: hidden;
-  clip: rect(0 0 0 0);
-  opacity: 0;
+  z-index: -1;
   pointer-events: none;
 }
 
 .bgm-dock iframe {
   border: 0;
-  width: 100%;
+  width: 120px;
   height: 120px;
+}
+
+.bgm-fab,
+.bgm-toggle {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .swatch {

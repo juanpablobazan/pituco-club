@@ -100,12 +100,21 @@ function render() {
         <button class="bgm-fab" type="button" data-bgm-fab aria-pressed="false" aria-label="Activar música de fondo">
           ♪
         </button>
+        <audio
+          id="bgm-audio"
+          class="bgm-audio"
+          loop
+          preload="auto"
+          playsinline
+          webkit-playsinline
+        >
+          <source src="/audio/deep-house-loop.mp3" type="audio/mpeg" />
+        </audio>
         <div class="bgm-dock" aria-hidden="true">
           <iframe
             id="bgm-sc"
             title="Karibu Instru — El Chino Ramos"
-            allow="autoplay"
-            loading="lazy"
+            allow="autoplay; encrypted-media"
             src="https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/1895963241&color=%23ff2f9a&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false&download=false&sharing=false"
           ></iframe>
         </div>
@@ -555,68 +564,144 @@ function engancharFotosVivas() {
 
 function initBgm() {
   const frame = app.querySelector("#bgm-sc");
+  const audio = app.querySelector("#bgm-audio");
   const botones = [...app.querySelectorAll("[data-bgm], [data-bgm-fab]")];
-  if (!frame || !botones.length || frame.dataset.ready === "1") return;
-  frame.dataset.ready = "1";
+  if (!audio || !botones.length || audio.dataset.ready === "1") return;
+  audio.dataset.ready = "1";
+  audio.volume = 0.78;
+  audio.muted = true;
   pintarBgm(false);
 
   let widget = null;
   let sonando = false;
+  let usandoSc = false;
+  let scListo = false;
 
-  const withWidget = (fn) => {
-    if (widget) {
-      fn(widget);
-      return;
+  const setSonando = (valor) => {
+    sonando = valor;
+    pintarBgm(valor);
+  };
+
+  const playMp3 = async () => {
+    audio.muted = false;
+    audio.volume = 0.78;
+    try {
+      await audio.play();
+      usandoSc = false;
+      setSonando(true);
+      return true;
+    } catch {
+      setSonando(false);
+      return false;
     }
-    const boot = () => {
-      if (!window.SC?.Widget) return false;
-      widget = window.SC.Widget(frame);
-      widget.bind(window.SC.Widget.Events.READY, () => {
-        widget.setVolume(72);
-      });
-      widget.bind(window.SC.Widget.Events.PLAY, () => {
-        sonando = true;
-        pintarBgm(true);
-      });
-      widget.bind(window.SC.Widget.Events.PAUSE, () => {
-        sonando = false;
-        pintarBgm(false);
-      });
-      widget.bind(window.SC.Widget.Events.FINISH, () => {
-        // loop the same official track
+  };
+
+  const pauseAll = () => {
+    audio.pause();
+    audio.muted = true;
+    if (widget && scListo) {
+      try {
+        widget.pause();
+      } catch {
+        /* ignore */
+      }
+    }
+    usandoSc = false;
+    setSonando(false);
+  };
+
+  const bootWidget = () => {
+    if (!frame || widget || !window.SC?.Widget) return false;
+    widget = window.SC.Widget(frame);
+    widget.bind(window.SC.Widget.Events.READY, () => {
+      scListo = true;
+      try {
+        widget.setVolume(78);
+      } catch {
+        /* ignore */
+      }
+    });
+    widget.bind(window.SC.Widget.Events.PLAY, () => {
+      usandoSc = true;
+      audio.pause();
+      audio.muted = true;
+      setSonando(true);
+    });
+    widget.bind(window.SC.Widget.Events.PAUSE, () => {
+      if (usandoSc) setSonando(false);
+    });
+    widget.bind(window.SC.Widget.Events.FINISH, () => {
+      try {
         widget.seekTo(0);
         widget.play();
-      });
-      fn(widget);
-      return true;
-    };
-    if (boot()) return;
+      } catch {
+        /* ignore */
+      }
+    });
+    widget.bind(window.SC.Widget.Events.ERROR, () => {
+      usandoSc = false;
+    });
+    return true;
+  };
+
+  bootWidget();
+  if (!widget) {
     let tries = 0;
     const timer = setInterval(() => {
       tries += 1;
-      if (boot() || tries > 40) clearInterval(timer);
+      if (bootWidget() || tries > 40) clearInterval(timer);
     }, 250);
-  };
+  }
 
-  const toggle = () => {
-    withWidget((w) => {
-      if (sonando) {
-        w.pause();
-      } else {
-        // user gesture → play (browser policy OK)
-        w.setVolume(72);
-        w.play();
+  // Warm decode under mute when possible (does not unmute).
+  const warm = () => {
+    audio.muted = true;
+    const p = audio.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        audio.pause();
+        audio.currentTime = 0;
+      }).catch(() => {});
+    }
+  };
+  warm();
+
+  const toggle = async (evento) => {
+    evento?.preventDefault?.();
+    if (sonando) {
+      pauseAll();
+      return;
+    }
+
+    // iOS/Android: el play del <audio> debe ocurrir en el mismo gesto.
+    const mp3Ok = await playMp3();
+
+    // SoundCloud encima si el widget ya está listo (mismo tap).
+    if (widget && scListo) {
+      try {
+        widget.setVolume(78);
+        widget.play();
+        // Si SC arranca, el evento PLAY corta el mp3.
+        window.setTimeout(() => {
+          if (!usandoSc && !mp3Ok) setSonando(false);
+        }, 1200);
+      } catch {
+        if (!mp3Ok) setSonando(false);
       }
-    });
+    } else if (!mp3Ok) {
+      setSonando(false);
+    }
   };
 
-  botones.forEach((boton) => boton.addEventListener("click", toggle));
+  botones.forEach((boton) => {
+    // Un solo handler: click cubre tap mobile y evita double-toggle con touchend.
+    boton.addEventListener("click", toggle);
+  });
 
   document.addEventListener(
     "visibilitychange",
     () => {
-      if (!widget) return;
-      if (document.hidden && sonando) widget.pause();
+      if (document.hidden && sonando) pauseAll();
     },
     { passive: true },
   );
