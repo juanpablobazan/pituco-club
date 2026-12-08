@@ -100,9 +100,15 @@ function render() {
         <button class="bgm-fab" type="button" data-bgm-fab aria-pressed="false" aria-label="Activar música de fondo">
           ♪
         </button>
-        <audio class="bgm-audio" loop preload="auto" playsinline muted>
-          <source src="/audio/deep-house-loop.mp3" type="audio/mpeg" />
-        </audio>
+        <div class="bgm-dock" aria-hidden="true">
+          <iframe
+            id="bgm-sc"
+            title="Karibu Instru — El Chino Ramos"
+            allow="autoplay"
+            loading="lazy"
+            src="https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/1895963241&color=%23ff2f9a&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false&download=false&sharing=false"
+          ></iframe>
+        </div>
       </div>
     `;
     app.querySelector(".marca").addEventListener("click", () => {
@@ -482,19 +488,21 @@ function abrirWhatsapp() {
 }
 
 function pintarBgm(sonando) {
-  const audio = app.querySelector(".bgm-audio");
   const botones = app.querySelectorAll("[data-bgm], [data-bgm-fab]");
   botones.forEach((boton) => {
     boton.setAttribute("aria-pressed", sonando ? "true" : "false");
-    boton.setAttribute("aria-label", sonando ? "Silenciar música" : "Activar música de fondo");
+    boton.setAttribute(
+      "aria-label",
+      sonando ? "Silenciar Karibu — El Chino Ramos" : "Activar Karibu — El Chino Ramos",
+    );
+    boton.title = sonando ? "Karibu Instru — sonando" : "Karibu Instru — El Chino Ramos";
     boton.classList.toggle("on", sonando);
     if (boton.hasAttribute("data-bgm")) {
-      boton.textContent = sonando ? "♪ Sonando" : "♪ Música";
+      boton.textContent = sonando ? "♪ Karibu" : "♪ Música";
     } else {
       boton.textContent = sonando ? "❚❚" : "♪";
     }
   });
-  if (audio) audio.muted = !sonando;
 }
 
 function observarReveals() {
@@ -524,43 +532,60 @@ function observarReveals() {
 }
 
 function initBgm() {
-  const audio = app.querySelector(".bgm-audio");
+  const frame = app.querySelector("#bgm-sc");
   const botones = [...app.querySelectorAll("[data-bgm], [data-bgm-fab]")];
-  if (!audio || !botones.length || audio.dataset.ready === "1") return;
-  audio.dataset.ready = "1";
-  audio.volume = 0.72;
-  audio.muted = true;
+  if (!frame || !botones.length || frame.dataset.ready === "1") return;
+  frame.dataset.ready = "1";
   pintarBgm(false);
 
-  const playMuted = () => {
-    audio.muted = true;
-    const play = audio.play();
-    if (play && typeof play.catch === "function") {
-      play.catch(() => {
-        // browsers may block even muted until a gesture; button still works
-      });
-    }
-  };
-  playMuted();
-  document.addEventListener("pointerdown", playMuted, { once: true, passive: true });
+  let widget = null;
+  let sonando = false;
 
-  const toggle = async () => {
-    const activar = botones[0].getAttribute("aria-pressed") !== "true";
-    try {
-      if (activar) {
-        audio.muted = false;
-        audio.volume = 0.72;
-        await audio.play();
-        pintarBgm(true);
-      } else {
-        audio.muted = true;
-        // keep looping silently so unmute is instant
-        if (audio.paused) await audio.play().catch(() => {});
-        pintarBgm(false);
-      }
-    } catch {
-      pintarBgm(false);
+  const withWidget = (fn) => {
+    if (widget) {
+      fn(widget);
+      return;
     }
+    const boot = () => {
+      if (!window.SC?.Widget) return false;
+      widget = window.SC.Widget(frame);
+      widget.bind(window.SC.Widget.Events.READY, () => {
+        widget.setVolume(72);
+      });
+      widget.bind(window.SC.Widget.Events.PLAY, () => {
+        sonando = true;
+        pintarBgm(true);
+      });
+      widget.bind(window.SC.Widget.Events.PAUSE, () => {
+        sonando = false;
+        pintarBgm(false);
+      });
+      widget.bind(window.SC.Widget.Events.FINISH, () => {
+        // loop the same official track
+        widget.seekTo(0);
+        widget.play();
+      });
+      fn(widget);
+      return true;
+    };
+    if (boot()) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (boot() || tries > 40) clearInterval(timer);
+    }, 250);
+  };
+
+  const toggle = () => {
+    withWidget((w) => {
+      if (sonando) {
+        w.pause();
+      } else {
+        // user gesture → play (browser policy OK)
+        w.setVolume(72);
+        w.play();
+      }
+    });
   };
 
   botones.forEach((boton) => boton.addEventListener("click", toggle));
@@ -568,15 +593,8 @@ function initBgm() {
   document.addEventListener(
     "visibilitychange",
     () => {
-      const on = botones[0]?.getAttribute("aria-pressed") === "true";
-      if (document.hidden) {
-        audio.pause();
-      } else if (on) {
-        audio.muted = false;
-        audio.play().catch(() => {});
-      } else {
-        playMuted();
-      }
+      if (!widget) return;
+      if (document.hidden && sonando) widget.pause();
     },
     { passive: true },
   );
